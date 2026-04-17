@@ -80,7 +80,7 @@ function renderAdmin(params: any) {
       <h1>Generador de Invitaciones</h1>
       <p>Genera entradas seguras para los invitados de Thunder Club.</p>
       
-      <div id="gen-form" style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+      <div id="gen-form" class="gen-form-grid">
         <div class="form-group">
           <label>Nombre Completo del Invitado</label>
           <input type="text" id="guest-name" placeholder="Ej. Juan Pérez">

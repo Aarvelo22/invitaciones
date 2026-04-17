@@ -131,6 +131,13 @@ input:focus {
   margin: 0 auto;
 }
 
+.gen-form-grid {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
 .generated-link {
   margin-top: 2rem;
   padding: 1rem;
@@ -261,5 +268,10 @@ input:focus {
 
   .form-group {
     margin-bottom: 1rem;
+  }
+
+  .gen-form-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 }
