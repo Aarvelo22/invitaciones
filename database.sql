@@ -13,3 +13,7 @@ ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Allow public read access" ON public.invitations FOR SELECT USING (true);
 CREATE POLICY "Allow public insert access" ON public.invitations FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access" ON public.invitations FOR UPDATE USING (true);
+
+-- Run this command if the table already exists to add the is_used column:
+-- ALTER TABLE public.invitations ADD COLUMN is_used BOOLEAN DEFAULT FALSE;

@@ -275,3 +275,36 @@ input:focus {
     gap: 1rem;
   }
 }
+
+/* Scanner Overrides */
+#reader {
+  border: none !important;
+}
+#reader video {
+  border-radius: 12px;
+}
+#reader button {
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 10px;
+  transition: all 0.2s;
+}
+#reader button:hover {
+  transform: scale(1.05);
+}
+#reader select {
+  background: rgba(0,0,0,0.5);
+  color: white;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  margin-bottom: 10px;
+}
+#reader a {
+  color: var(--accent-cyan);
+}

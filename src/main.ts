@@ -1,6 +1,7 @@
 import './style.css'
 import html2pdf from 'html2pdf.js'
 import { supabase } from './lib/supabase'
+import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode'
 
 const ADMIN_PASSCODE = 'THUNDER2026' // Simplified for demo, can be env-loaded
 const LOGO_PATH = './logo.png'
@@ -12,14 +13,21 @@ function getParams() {
   const urlParams = new URLSearchParams(window.location.search)
   return {
     admin: urlParams.get('admin'),
-    id: urlParams.get('id')
+    id: urlParams.get('id'),
+    scanner: urlParams.get('scanner')
   }
 }
 
 function init() {
   const params = getParams()
   
-  if (params.admin) {
+  if (params.scanner) {
+    if (localStorage.getItem('thunder_admin') === 'true') {
+      renderScanner()
+    } else {
+      renderLogin()
+    }
+  } else if (params.admin) {
     if (localStorage.getItem('thunder_admin') === 'true') {
       renderAdmin(params)
     } else {
@@ -40,8 +48,9 @@ function renderHome() {
       <img src="${LOGO_PATH}" class="logo-invitation" alt="Thunder Club">
       <h1>Bienvenido a Thunder Club</h1>
       <p>Por favor usa tu enlace de invitación personalizado para acceder a los detalles y descargar tu pase VIP.</p>
-      <div style="margin-top: 2rem;">
-        <button class="btn" onclick="window.location.search = '?admin=true'">Acceso Administrador</button>
+      <div style="margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+        <button class="btn" style="width: 100%;" onclick="window.location.search = '?admin=true'">Acceso Administrador</button>
+        <button class="btn" style="width: 100%; background: transparent; border: 1px solid var(--accent-cyan); color: white;" onclick="window.location.search = '?scanner=true'">Escáner de Accesos</button>
       </div>
     </div>
   `
@@ -107,8 +116,9 @@ function renderAdmin(params: any) {
         <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--accent-cyan);">Haz clic para copiar el enlace</p>
       </div>
       
-      <div style="margin-top: 3rem;">
-        <button class="btn" style="background: transparent; border: 1px solid var(--glass-border);" onclick="localStorage.removeItem('thunder_admin'); window.location.reload();">Cerrar Sesión</button>
+      <div style="margin-top: 3rem; display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+        <button class="btn" style="width: 100%; max-width: 300px; background: transparent; border: 1px solid var(--accent-cyan); color: white;" onclick="window.location.search = '?scanner=true'">Abrir Escáner de Accesos</button>
+        <button class="btn" style="width: 100%; max-width: 300px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-secondary);" onclick="localStorage.removeItem('thunder_admin'); window.location.reload();">Cerrar Sesión</button>
       </div>
     </div>
   `
@@ -156,6 +166,123 @@ function renderAdmin(params: any) {
   finalLinkDiv.addEventListener('click', () => {
     navigator.clipboard.writeText(finalLinkDiv.innerText)
     alert('¡Enlace copiado al portapapeles!')
+  })
+}
+
+function renderScanner() {
+  app.innerHTML = `
+    <div class="glass-panel" style="max-width: 600px; margin: 0 auto; text-align: center;">
+      <h1>Escáner de Accesos</h1>
+      <p style="margin-bottom: 2rem;">Apunta la cámara al código QR del invitado.</p>
+      
+      <div id="reader" style="width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 2rem; background: var(--bg-color);"></div>
+      
+      <div id="scan-result" style="display: none; padding: 2rem; border-radius: 12px; margin-bottom: 2rem; transition: all 0.3s;">
+        <h2 id="result-title" style="margin-bottom: 1rem; color: white;"></h2>
+        <p id="result-message" style="color: white; font-size: 1.1rem;"></p>
+        <div id="result-details" style="margin-top: 1rem; text-align: left; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; display: none;"></div>
+        <button class="btn" id="next-scan-btn" style="margin-top: 2rem; width: 100%;">Escanear Siguiente Entrada</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+        <button class="btn" style="width: 100%; background: transparent; border: 1px solid var(--accent-cyan); color: white;" onclick="window.location.search = '?admin=true'">Volver a Generador</button>
+        <button class="btn" style="width: 100%; background: transparent; border: 1px solid var(--glass-border); color: var(--text-secondary);" onclick="localStorage.removeItem('thunder_admin'); window.location.reload();">Cerrar Sesión</button>
+      </div>
+    </div>
+  `
+
+  const scanner = new Html5QrcodeScanner(
+    "reader",
+    { fps: 10, qrbox: { width: 250, height: 250 }, supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA] },
+    /* verbose= */ false
+  )
+
+  let isProcessing = false
+
+  async function onScanSuccess(decodedText: string) {
+    if (isProcessing) return
+    isProcessing = true
+    scanner.pause(true)
+
+    const resultDiv = document.getElementById('scan-result')!
+    const resultTitle = document.getElementById('result-title')!
+    const resultMessage = document.getElementById('result-message')!
+    const resultDetails = document.getElementById('result-details')!
+    const readerDiv = document.getElementById('reader')!
+
+    readerDiv.style.display = 'none'
+    resultDiv.style.display = 'block'
+    resultDiv.style.background = 'var(--card-bg)'
+    resultDiv.style.border = '1px solid var(--glass-border)'
+    resultTitle.innerText = 'Verificando...'
+    resultMessage.innerText = 'Consultando base de datos segura...'
+    resultDetails.style.display = 'none'
+
+    try {
+      const { data, error } = await supabase
+        .from('invitations')
+        .select('*')
+        .eq('id', decodedText)
+        .maybeSingle()
+
+      if (error || !data) {
+        resultDiv.style.background = 'rgba(255, 50, 50, 0.2)'
+        resultDiv.style.border = '1px solid rgba(255, 50, 50, 0.5)'
+        resultTitle.innerText = 'Entrada Inválida'
+        resultMessage.innerText = 'Este QR no corresponde a ninguna invitación generada.'
+      } else {
+        if (data.is_used) {
+          resultDiv.style.background = 'rgba(255, 165, 0, 0.2)'
+          resultDiv.style.border = '1px solid rgba(255, 165, 0, 0.5)'
+          resultTitle.innerText = 'Entrada Ya Usada'
+          resultMessage.innerText = 'Esta entrada ya fue escaneada y registrada previamente.'
+          resultDetails.innerHTML = `
+            <strong>Invitado:</strong> ${data.guest_name}<br>
+            <strong>Evento:</strong> ${data.event_name}
+          `
+          resultDetails.style.display = 'block'
+        } else {
+          const { error: updateError } = await supabase
+            .from('invitations')
+            .update({ is_used: true })
+            .eq('id', decodedText)
+
+          if (updateError) {
+             resultDiv.style.background = 'rgba(255, 50, 50, 0.2)'
+             resultTitle.innerText = 'Error del Servidor'
+             resultMessage.innerText = 'Error al actualizar el estado de la entrada.'
+          } else {
+             resultDiv.style.background = 'rgba(50, 255, 50, 0.2)'
+             resultDiv.style.border = '1px solid rgba(50, 255, 50, 0.5)'
+             resultTitle.innerText = '¡Acceso Concedido!'
+             resultMessage.innerText = 'La entrada es válida y ha sido registrada.'
+             resultDetails.innerHTML = `
+              <strong>Invitado:</strong> ${data.guest_name}<br>
+              <strong>Evento:</strong> ${data.event_name}<br>
+              <strong style="color: var(--accent-cyan);">Pase VIP Confirmado</strong>
+            `
+            resultDetails.style.display = 'block'
+          }
+        }
+      }
+    } catch (err) {
+      resultDiv.style.background = 'rgba(255, 50, 50, 0.2)'
+      resultTitle.innerText = 'Error'
+      resultMessage.innerText = 'Hubo un problema de conexión. Intenta de nuevo.'
+    }
+  }
+
+  function onScanFailure() {
+    // ignore
+  }
+
+  scanner.render(onScanSuccess, onScanFailure)
+
+  document.getElementById('next-scan-btn')?.addEventListener('click', () => {
+    document.getElementById('scan-result')!.style.display = 'none'
+    document.getElementById('reader')!.style.display = 'block'
+    scanner.resume()
+    isProcessing = false
   })
 }
 
