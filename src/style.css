@@ -217,3 +217,49 @@ input:focus {
   padding: 10px;
   border-radius: 8px;
 }
+
+/* Responsive Design (Mobile) */
+@media (max-width: 768px) {
+  #app {
+    padding: 1rem;
+  }
+  
+  .glass-panel {
+    padding: 2rem 1.5rem;
+    border-radius: 16px;
+  }
+  
+  h1 {
+    font-size: 1.8rem;
+  }
+  
+  .guest-name {
+    font-size: 1.5rem;
+  }
+  
+  .btn {
+    padding: 0.8rem 1.5rem;
+    font-size: 0.9rem;
+    width: 100%;
+  }
+
+  .detail-item {
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.95rem;
+  }
+  
+  .logo-invitation {
+    width: 140px;
+    margin-bottom: 1.5rem;
+  }
+  
+  .event-details {
+    padding: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+}
